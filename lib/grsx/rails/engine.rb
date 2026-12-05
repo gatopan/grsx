@@ -45,6 +45,23 @@ module Grsx
           ActionView::Template.register_template_handler(:rsx, Grsx::TemplateHandler.new)
         end
       end
+
+      # ── 4. WYSIWYG Editor (development only) ─────────────────────
+      # Auto-inject CSS + JS into HTML responses so the host app
+      # doesn't need to add anything to its layout or asset pipeline.
+      initializer "grsx.wysiwyg" do |app|
+        dev_mode = if app.config.respond_to?(:enable_reloading)
+          app.config.enable_reloading
+        else
+          !app.config.cache_classes
+        end
+
+        if dev_mode
+          require "grsx/rails/wysiwyg_injector"
+          app.middleware.use Grsx::Rails::WysiwygInjector
+        end
+      end
     end
   end
 end
+

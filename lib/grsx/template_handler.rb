@@ -51,7 +51,8 @@ module Grsx
     #
     def call(template, source = nil)
       source ||= template.source
-      compiled = Grsx.compile(source)
+      short_id = template.respond_to?(:short_identifier) ? template.short_identifier : nil
+      compiled = Grsx.compile(source, wysiwyg: Grsx.wysiwyg_mode?, source_file: short_id)
       identifier = template.respond_to?(:identifier) ? template.identifier : "(rsx)"
 
       preamble  = annotation_preamble(template)

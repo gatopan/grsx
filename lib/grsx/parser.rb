@@ -319,7 +319,7 @@ module Grsx
       if @scanner.scan(/<>/)
         @tag_stack.push({ name: "", line: @line })
         children = parse_children("")
-        return AST::Fragment.new(children: children, location: loc)
+        AST::Fragment.new(children: children, location: loc, end_line: @line)
       end
 
       # Open tag: <tagName
@@ -365,7 +365,8 @@ module Grsx
         children: children,
         self_closing: is_self_closing,
         kind: kind,
-        location: AST::Location.new(line: open_line, col: 0)
+        location: AST::Location.new(line: open_line, col: 0),
+        end_line: @line
       )
     end
 
@@ -389,7 +390,8 @@ module Grsx
         children: children,
         self_closing: is_self_closing,
         kind: :component,
-        location: AST::Location.new(line: open_line, col: 0)
+        location: AST::Location.new(line: open_line, col: 0),
+        end_line: @line
       )
     end
 
@@ -513,7 +515,8 @@ module Grsx
           AST::BlockExpr.new(
             preamble: preamble.strip,
             children: children,
-            location: loc
+            location: loc,
+            end_line: @line
           )
         end
       else

@@ -50,6 +50,10 @@ module Grsx
   autoload :TemplateHandler,   "grsx/template_handler"
   autoload :Lint,              "grsx/lint"
   autoload :CLI,               "grsx/cli"
+  autoload :Inspector,         "grsx/inspector"
+  autoload :SourcePatcher,     "grsx/source_patcher"
+  autoload :StyleInspector,    "grsx/style_inspector"
+  autoload :PatchHistory,      "grsx/patch_history"
 
   # ── Configuration ────────────────────────────────────────────────
 
@@ -78,15 +82,21 @@ module Grsx
       configuration
     end
 
+    # Returns true when compile-time WYSIWYG metadata should be injected.
+    # Only active in Rails development — zero overhead in production.
+    def wysiwyg_mode?
+      defined?(::Rails) && ::Rails.env.development?
+    end
+
     # Compile .rsx source (Ruby with <Tag> extensions) to Phlex DSL Ruby code.
     #
     # The output is line-aligned: compiled line N = RSX source line N.
     # This enables accurate error backtraces when used with class_eval
     # or instance_eval's (file, line) arguments.
-    def compile(source, resolver: nil)
+    def compile(source, resolver: nil, wysiwyg: false, source_file: nil)
       r = resolver || self.resolver
       ast = Parser.new(source, resolver: r).parse
-      Codegen.new(ast, resolver: r).generate
+      Codegen.new(ast, resolver: r, wysiwyg: wysiwyg, source_file: source_file).generate
     end
   end
 end

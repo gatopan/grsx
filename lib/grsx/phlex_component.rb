@@ -91,7 +91,7 @@ module Grsx
       #   RSX
       #
       def template(source)
-        compiled = Grsx.compile(source)
+        compiled = Grsx.compile(source, wysiwyg: Grsx.wysiwyg_mode?)
         @_compiled_template_code = compiled
         define_view_template(compiled)
       end
@@ -222,15 +222,16 @@ module Grsx
 
       def compile_template(path)
         content = File.read(path)
+        wysiwyg = Grsx.wysiwyg_mode?
 
         hash = Digest::SHA256.hexdigest(content)[0, 16]
-        cache_key = "#{path}:#{hash}"
+        cache_key = "#{path}:#{hash}:w#{wysiwyg ? 1 : 0}"
 
         CACHE_MONITOR.synchronize do
           return TEMPLATE_CACHE[cache_key] if TEMPLATE_CACHE.key?(cache_key)
         end
 
-        code = Grsx.compile(content)
+        code = Grsx.compile(content, wysiwyg: wysiwyg)
 
         CACHE_MONITOR.synchronize do
           TEMPLATE_CACHE[cache_key] = code

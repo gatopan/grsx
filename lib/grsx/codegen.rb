@@ -24,10 +24,12 @@ module Grsx
   class Codegen
     attr_reader :resolver
 
-    def initialize(nodes, resolver: nil, svg_depth: 0)
+    def initialize(nodes, resolver: nil, svg_depth: 0, wysiwyg: false, source_file: nil)
       @nodes = nodes
       @resolver = resolver || Grsx.resolver
       @svg_depth = svg_depth
+      @wysiwyg = wysiwyg
+      @source_file = source_file
       @output = +""
       @current_line = 1
     end
@@ -87,13 +89,25 @@ module Grsx
       result = node.content
       result = " " + result if node.leading_space
       result = result + " " if node.trailing_space
-      emit("plain(#{result.inspect});")
+
+      if @wysiwyg && node.location
+        # Wrap text in an inline span for deterministic DOM addressing.
+        # Plain <span> is display:inline — layout-neutral and clickable.
+        file_attr = @source_file ? ", data_rsx_file: #{@source_file.inspect}" : ""
+        emit("span(data_rsx_line: #{node.location.line}, data_rsx_text: \"1\"#{file_attr}) { plain(#{result.inspect}) };")
+      else
+        emit("plain(#{result.inspect});")
+      end
     end
 
     def emit_expr(node)
       pad_to(node)
       if node.source == "content"
         emit("yield;")
+      elsif @wysiwyg && node.location && node.source.match?(/\A\s*(link_to|button_to|\w+\.label|\w+\.submit)\s*\(?\s*/)
+        # Wrap helper output in a span for DOM addressability (link_to, form.label, form.submit)
+        file_attr = @source_file ? ", data_rsx_file: #{@source_file.inspect}" : ""
+        emit("span(data_rsx_line: #{node.location.line}, data_rsx_link: \"1\"#{file_attr}) { __rsx_expr_out(#{node.source}); };")
       else
         emit("__rsx_expr_out(#{node.source});")
       end
@@ -112,6 +126,12 @@ module Grsx
       phlex_name = "#{prefix}#{node.name}"
       attrs_str = format_html_attrs(node.attrs)
       entering_svg = node.name == "svg" && !node.self_closing
+
+      if @wysiwyg && node.location
+        line_attr = "data_rsx_line: #{node.location.line}"
+        file_attr = @source_file ? ", data_rsx_file: #{@source_file.inspect}" : ""
+        attrs_str = attrs_str.empty? ? "#{line_attr}#{file_attr}" : "#{attrs_str}, #{line_attr}#{file_attr}"
+      end
 
       if node.self_closing
         if attrs_str.empty?
@@ -187,7 +207,12 @@ module Grsx
           result = " " + result if node.leading_space && produces_output
           result = result + " " if node.trailing_space
           pad_to(node)
-          emit("plain(#{result.inspect})\n")
+          if @wysiwyg && node.location
+            file_attr = @source_file ? ", data_rsx_file: #{@source_file.inspect}" : ""
+            emit("span(data_rsx_line: #{node.location.line}, data_rsx_text: \"1\"#{file_attr}) { plain(#{result.inspect}) }\n")
+          else
+            emit("plain(#{result.inspect})\n")
+          end
         else
           emit_node(node)
         end

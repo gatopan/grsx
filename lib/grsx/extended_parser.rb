@@ -20,9 +20,10 @@ module Grsx
   #   - No heuristics, no regex method detection, no text-continuation bugs
   #
   class ExtendedParser
-    def initialize(source, resolver: nil)
+    def initialize(source, resolver: nil, wysiwyg: false)
       @source = source
       @resolver = resolver || Grsx.resolver
+      @wysiwyg = wysiwyg
     end
 
     # Compile .rsx source into pure Ruby (Phlex DSL).
@@ -94,7 +95,7 @@ module Grsx
     #   - {expr} inside tag children → expression interpolation
     def compile_body(body_source)
       ast = Parser.new(body_source, resolver: @resolver).parse
-      Codegen.new(ast, resolver: @resolver).generate
+      Codegen.new(ast, resolver: @resolver, wysiwyg: @wysiwyg).generate
     end
   end
 end

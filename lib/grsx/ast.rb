@@ -102,29 +102,29 @@ module Grsx
 
     # HTML element, SVG element, or custom component.
     # kind: :html, :component, :svg
-    Tag = Struct.new(:name, :attrs, :children, :self_closing, :kind, :location, keyword_init: true) do
+    Tag = Struct.new(:name, :attrs, :children, :self_closing, :kind, :location, :end_line, keyword_init: true) do
       include PrettyPrint
 
-      def initialize(name:, location:, attrs: [], children: [], self_closing: false, kind: :html)
-        super(name: name, attrs: attrs, children: children, self_closing: self_closing, kind: kind, location: location)
+      def initialize(name:, location:, attrs: [], children: [], self_closing: false, kind: :html, end_line: nil)
+        super(name: name, attrs: attrs, children: children, self_closing: self_closing, kind: kind, location: location, end_line: end_line)
       end
     end
 
     # Fragment: `<>...</>` — renders children without a wrapper element.
-    Fragment = Struct.new(:children, :location, keyword_init: true) do
+    Fragment = Struct.new(:children, :location, :end_line, keyword_init: true) do
       include PrettyPrint
 
-      def initialize(children: [], location:)
-        super(children: children, location: location)
+      def initialize(children: [], location:, end_line: nil)
+        super(children: children, location: location, end_line: end_line)
       end
     end
 
     # Block expression: `{link_to path do <i/>  end}` — Ruby call with RSX body.
-    BlockExpr = Struct.new(:preamble, :block_args, :children, :location, keyword_init: true) do
+    BlockExpr = Struct.new(:preamble, :block_args, :children, :location, :end_line, keyword_init: true) do
       include PrettyPrint
 
-      def initialize(preamble:, location:, block_args: nil, children: [])
-        super(preamble: preamble, block_args: block_args, children: children, location: location)
+      def initialize(preamble:, location:, block_args: nil, children: [], end_line: nil)
+        super(preamble: preamble, block_args: block_args, children: children, location: location, end_line: end_line)
       end
     end
 
